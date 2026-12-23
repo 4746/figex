@@ -1,5 +1,4 @@
-import {Command, Flags, ux} from '@oclif/core'
-import {ParserOutput} from "@oclif/core/lib/interfaces/parser.js";
+import {Command, Flags, Interfaces} from '@oclif/core'
 import chalk from "chalk";
 import {readJson} from "fs-extra/esm";
 import {Listr} from "listr2";
@@ -97,8 +96,7 @@ export default class Sync extends Command {
   private taskDownloadAllSvg = async (ctx: TakeSvgCtxTask)=> {
     ctx.typeIcons = await downloadAllIcons({
       icons: ctx.icons,
-      personalToken: this.token,
-      removeFromName: this.conf.removeFromName
+      projects: Object.values(this.conf.designSystem.projects),
     })
   }
 
@@ -110,6 +108,7 @@ export default class Sync extends Command {
       fileId: this.fileId,
       page: this.page,
       personalToken: this.token,
+      removeFromName: this.conf.removeFromName,
     })
   }
 
@@ -167,36 +166,25 @@ export default class Sync extends Command {
       silentRendererCondition: this.silent
     });
 
-    tasks.run()
-      .then((ctx) => {
-        if (ctx.typeIcons && !this.silent && this.showResultTable) {
-          this.printResultTable(ctx.typeIcons);
-        }
+    const ctx = await tasks.run();
 
-        this.log(chalk.green(`Done!`))
-      });
+    if (ctx.typeIcons && !this.silent && this.showResultTable) {
+      this.printResultTable(ctx.typeIcons);
+    }
+
+    this.log(chalk.green(`Done!`))
   }
 
   private printResultTable(items: IFigmaIconType[]) {
-    ux.table(items.map((v, k) => ({
-      ...v, id: k + 1,
-    })), {
-      id: {
-        minWidth: 10
-      },
-      typeName: {
-        minWidth: 20
-      },
-      // eslint-disable-next-line perfectionist/sort-objects
-      name: {
-        minWidth: 20
-      },
-      size: {
-        minWidth: 20,
-      }
-    }, {
-      'no-truncate': true
-    })
+    const rows = [
+      ['Id', 'Type name', 'Name', 'Size'],
+      ...items.map((item, index) => [`${index + 1}`, item.typeName, item.name, item.size]),
+    ];
+    const widths = rows[0].map((_, column) => Math.max(...rows.map((row) => row[column].length)));
+
+    for (const row of rows) {
+      this.log(row.map((cell, column) => cell.padEnd(widths[column])).join('  ').trimEnd());
+    }
   }
 
   /**
@@ -214,7 +202,7 @@ export default class Sync extends Command {
     }
   }
 
-  private validateConfig(flags: ParserOutput['flags'])
+  private validateConfig(flags: Interfaces.ParserOutput['flags'])
   {
     this.token = flags.token ?? this.conf.personalToken;
     if (!this.token) {
@@ -249,7 +237,7 @@ export default class Sync extends Command {
     }
 
     this.pathFileTypePHP = flags?.pathFileTypePHP ?? this.conf.pathFileTypePHP;
-    if (this.pathFileTypeTS) {
+    if (this.pathFileTypePHP) {
       this.pathFileTypePHP = path.join(process.cwd(), this.pathFileTypePHP);
     }
 

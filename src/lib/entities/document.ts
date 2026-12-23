@@ -16,6 +16,7 @@ export interface IFigmaDocumentChildren {
   prototypeStartNodeID: unknown,
   scrollBehavior: string,
   type: string,
+  visible?: boolean,
 }
 
 export interface IFigmaDocument {

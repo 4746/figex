@@ -1,8 +1,38 @@
 import fs from "node:fs";
 import path from "node:path";
-import {optimize} from "svgo";
+import {CustomPlugin, optimize} from "svgo";
 
 import {IFigmaIconType} from "./entities/icons.js";
+
+const COLOR_ATTRS = ['color', 'fill', 'flood-color', 'lighting-color', 'stop-color', 'stroke'];
+
+/**
+ * Replaces colors with currentColor everywhere except in masks, where colors define what is visible.
+ */
+const currentColorOutsideMasks: CustomPlugin = {
+  fn() {
+    let maskDepth = 0;
+
+    return {
+      element: {
+        enter(node) {
+          if (node.name === 'mask') maskDepth++;
+          if (maskDepth > 0) return;
+
+          for (const attr of COLOR_ATTRS) {
+            if (node.attributes[attr] && node.attributes[attr] !== 'none') {
+              node.attributes[attr] = 'currentColor';
+            }
+          }
+        },
+        exit(node) {
+          if (node.name === 'mask') maskDepth--;
+        },
+      },
+    };
+  },
+  name: 'currentColorOutsideMasks',
+};
 
 function createEnumTypescript(buildVersion: string, nameExportType: string, names: string[]): string {
   const data: string[] = [
@@ -61,12 +91,18 @@ function createEnumPHP(
     phpUseName ? `    use ${phpUseName};\n\n` : '',
   ];
 
+  const usedCases = new Map<string, number>();
   const caseNames = names.map((name) => {
     const words = name.split(/[._-]/);
 
     const camelCaseName = words.map((word) => word.charAt(0).toUpperCase() + word.slice(1));
 
-    return `    case ${camelCaseName.join('')} = '${name}';`;
+    // Different names may give the same case: "a-b" and "a_b"
+    const caseName = camelCaseName.join('');
+    const count = (usedCases.get(caseName) ?? 0) + 1;
+    usedCases.set(caseName, count);
+
+    return `    case ${count > 1 ? `${caseName}_${count}` : caseName} = '${name}';`;
   });
 
   data.push(
@@ -129,16 +165,18 @@ async function readSvgDesignSystemIcon(typeIcon: IFigmaIconType) {
       {name: 'removeDoctype'},
       {
         name: 'removeAttrs', params: {
-          attrs: ['style', 'fill-rule2'],
+          // mask-type exists only as a style in the Figma export, masks break without it
+          attrs: ['*:style:(?!.*mask-type).*', 'fill-rule2'],
         },
       },
+      currentColorOutsideMasks,
       {
         name: 'preset-default',
         params: {
           overrides: {
             cleanupIds: false,
             convertColors: {
-              currentColor: true,
+              currentColor: false,
               names2hex: true,
               rgb2hex: true,
               shorthex: true,

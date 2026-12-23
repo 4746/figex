@@ -5,6 +5,7 @@ export interface IFigmaIcon {
   id: string;
   name: string;
   project: IFigmaDefaultConfProject;
+  skipSprite: boolean;
   src: string;
 }
 export interface IFigmaIconType {

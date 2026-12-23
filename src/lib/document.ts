@@ -2,7 +2,6 @@ import chalk from "chalk";
 // eslint-disable-next-line import/no-named-as-default
 import got from "got";
 import fs from "node:fs";
-import path from "node:path";
 
 import {FIGMA_API_BASE} from "./constants.js";
 import {IFigmaDefaultConfDesignSystem, IFigmaDefaultConfProject, TFigmaFrameName} from "./entities/conf.js";
@@ -11,30 +10,26 @@ import {IFigmaFileResponse} from "./entities/figma.js";
 import {IFigmaIcon} from "./entities/icons.js";
 
 /**
- * Clears the specified design system project directory by removing its contents and recreating it.
+ * Removes all project directories and creates them again, empty.
+ * Everything is removed before anything is created, because project directories may be nested.
  *
- * @param {string} projectPath - The file system path to the design system project directory to be cleared.
- * @return {Promise<void>} A promise that resolves when the directory has been successfully cleared and recreated.
+ * @param {string[]} projectPaths - Absolute paths to the project directories.
+ * @return {Promise<void>} A promise that resolves when all directories are ready for writing.
  */
-export async function clearDesignSystemProject(projectPath: string) {
-  if (fs.existsSync(projectPath)) {
-    await fs.promises.rm(projectPath, { maxRetries: 10, recursive: true });
-  }
-
-  return fs.promises.mkdir(projectPath, {recursive: true});
+export async function clearDesignSystem(projectPaths: string[]) {
+  await Promise.all(projectPaths.map((dir) => fs.promises.rm(dir, {force: true, maxRetries: 10, recursive: true})));
+  await Promise.all(projectPaths.map((dir) => fs.promises.mkdir(dir, {recursive: true})));
 }
 
-/**
- * Clears the design system configuration for the provided project list.
- *
- * @param {IFigmaDefaultConfProject[]} projects - An array of project objects, each containing information necessary for clearing the design system configuration.
- * @return {Promise<Array>} A promise that resolves to an array of results from each cleared design system project operation.
- */
-export async function clearDesignSystem(projects: IFigmaDefaultConfProject[]) {
-  return projects.map((item) => clearDesignSystemProject(path.join(process.cwd(), item.path)))
+// "logo/raw" in Figma: save the icon to the project folder, but do not add it to the sprite.
+const RAW_SUFFIX = /\s*\/\s*raw\s*$/i;
+
+// Icon names become file names, so slashes from Figma ("arrow/left") are replaced with dashes.
+function normalizeName(name: string, removeFromName: string) {
+  return name.replace(removeFromName ?? '', '').replace(RAW_SUFFIX, '').replaceAll(/\s*[/\\]+\s*/g, '-');
 }
 
-function getDocumentProject({frame, node, project}: {frame: TFigmaFrameName, node: IFigmaDocumentChildren, project: IFigmaDefaultConfProject}) {
+function getDocumentProject({frame, node, project, removeFromName}: {frame: TFigmaFrameName, node: IFigmaDocumentChildren, project: IFigmaDefaultConfProject, removeFromName: string}) {
   const frameNameArr = frame.split('/').filter(Boolean);
   const frameName = frameNameArr.pop();
   const frameRoot = getPathToFrame(node, frameNameArr);
@@ -43,13 +38,15 @@ function getDocumentProject({frame, node, project}: {frame: TFigmaFrameName, nod
     throw new Error(chalk.red(`Can't find (${frameName}) Frame on this page, check your settings`));
   }
 
-  const iconsArray = frameRoot.children.find(c => c.name === frameName).children;
+  // Figma omits `visible` for visible nodes and cannot render hidden ones
+  const iconsArray = frameRoot.children.find(c => c.name === frameName).children.filter((icon) => icon.visible !== false);
 
   const icons = iconsArray.map<IFigmaIcon>((icon) => ({
     frameName,
     id: icon.id,
-    name: icon.name,
+    name: normalizeName(icon.name, removeFromName),
     project,
+    skipSprite: project.skipSprite === true || RAW_SUFFIX.test(icon.name),
     src: null
   }));
 
@@ -59,7 +56,7 @@ function getDocumentProject({frame, node, project}: {frame: TFigmaFrameName, nod
 /**
  * @inheritDoc https://www.figma.com/developers/api#get-files-endpoint
  */
-export async function getDocument({designSystem, fileId, page, personalToken}: {designSystem: IFigmaDefaultConfDesignSystem, fileId: string, page: string, personalToken: string}) {
+export async function getDocument({designSystem, fileId, page, personalToken, removeFromName}: {designSystem: IFigmaDefaultConfDesignSystem, fileId: string, page: string, personalToken: string, removeFromName: string}) {
   const response = await got.get(`files/${fileId}`, {
     headers: {
       'Content-Type': 'application/json',
@@ -78,16 +75,13 @@ export async function getDocument({designSystem, fileId, page, personalToken}: {
     throw new Error(chalk.red(`Page cannot be found '${page}', check the settings`));
   }
 
-  await clearDesignSystem(Object.values(designSystem.projects)).catch((reason) => {
-    throw reason;
-  })
-
   let icons = [];
   return Object.keys(designSystem.projects).reduce((acc:  IFigmaIcon[], franeName: TFigmaFrameName) => {
     icons = getDocumentProject({
       frame: franeName,
       node: pageDocument,
-      project: designSystem.projects[franeName]
+      project: designSystem.projects[franeName],
+      removeFromName,
     })
     return [...acc, ...icons];
   }, []);

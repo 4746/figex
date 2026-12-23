@@ -4,6 +4,7 @@
 /.idea
 /.nyc_output
 /dist
+*.tsbuildinfo
 /lib
 /package-lock.json
 /tmp

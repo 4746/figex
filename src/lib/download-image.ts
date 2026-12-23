@@ -1,46 +1,25 @@
 // eslint-disable-next-line import/no-named-as-default
 import got from "got";
-import fs from "node:fs";
-import path from "node:path";
-import {pipeline} from "node:stream/promises";
 
-import {IFigmaIcon, IFigmaIconType} from "./entities/icons.js";
+import {IFigmaIcon} from "./entities/icons.js";
 
-
-export async function downloadImage({name, pathIcon, personalToken, project, url}: IFigmaIcon & {pathIcon: string, personalToken: string, url: string}): Promise<IFigmaIconType> {
-  if (!url) {
-    throw new Error('Not fount url');
+// Downloads the svg of an icon. The url points to a file storage, not to the Figma API,
+// so the personal token must not be sent there.
+export async function downloadImage({name, src}: IFigmaIcon): Promise<string> {
+  if (!src) {
+    throw new Error(`Figma could not render the icon [${name}]`);
   }
 
-  const imagePath = path.resolve(pathIcon, `${name}.svg`);
-
-  await pipeline(
-    got.stream(url, {
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Figma-Token': personalToken
-      },
-      isStream: true,
-      resolveBodyOnly: true,
-      responseType: 'text',
-      throwHttpErrors: false,
-    }),
-    fs.createWriteStream(imagePath, { flags: "w" }),
-  );
-
-  const stats = fs.statSync(imagePath);
-
-  if (!stats) {
-    throw new Error(`Error writing file: ${imagePath}`);
+  let content: string;
+  try {
+    content = await got.get(src).text();
+  } catch (error) {
+    throw new Error(`Failed to download the icon [${name}]: ${error.message}`, {cause: error});
   }
 
-  return {
-    filename: `${name}.svg`,
-    name,
-    path: imagePath,
-    projectPrefix: project.prefix,
-    size: (stats.size / 1024).toFixed(2) + ' KiB',
-    skipSprite: project.skipSprite === true,
-    typeName: [project.prefix, name].join('.')
-  };
+  if (!/<svg\b/.test(content)) {
+    throw new Error(`Failed to download the icon [${name}]: the response is not an svg`);
+  }
+
+  return content;
 }

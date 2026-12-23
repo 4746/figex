@@ -24,20 +24,20 @@ USAGE
 
 # Commands
 <!-- commands -->
-* [`figex help [COMMANDS]`](#figex-help-commands)
+* [`figex help [COMMAND]`](#figex-help-command)
 * [`figex make:config`](#figex-makeconfig)
 * [`figex sync`](#figex-sync)
 
-## `figex help [COMMANDS]`
+## `figex help [COMMAND]`
 
 Display help for figex.
 
 ```
 USAGE
-  $ figex help [COMMANDS] [-n]
+  $ figex help [COMMAND...] [-n]
 
 ARGUMENTS
-  COMMANDS  Command to show help for.
+  [COMMAND...]  Command to show help for.
 
 FLAGS
   -n, --nested-commands  Include all nested commands in the output.
@@ -46,7 +46,7 @@ DESCRIPTION
   Display help for figex.
 ```
 
-_See code: [@oclif/plugin-help](https://github.com/oclif/plugin-help/blob/v5.2.20/src/commands/help.ts)_
+_See code: [@oclif/plugin-help](https://github.com/oclif/plugin-help/blob/7.0.16/src/commands/help.ts)_
 
 ## `figex make:config`
 
@@ -76,9 +76,9 @@ USAGE
     <value>] [--prefixExportType <value>] [--showResultTable] [--silent] [--token <value>]
 
 FLAGS
-  --fileId=<value>            Figma fileId or create env.FIGMA_FILE_ID
+  --fileId=<value>            [env: FIGMA_FILE_ID] Figma fileId or create env.FIGMA_FILE_ID
   --nameExportType=<value>    Name enum .ts or .php
-  --page=<value>              ...
+  --page=<value>              [env: FIGMA_PAGE] ...
   --pathFileSprite=<value>    Represents the path to a sprite svg file.
   --pathFileType=<value>      Represents the file type of a given path.
   --pathFileTypePHP=<value>   Name enum .php
@@ -88,7 +88,7 @@ FLAGS
   --prefixExportType=<value>  Prefix enum
   --showResultTable
   --silent
-  --token=<value>
+  --token=<value>             [env: FIGMA_PERSONAL_TOKEN]
 
 DESCRIPTION
   Sync svg icons
@@ -106,6 +106,7 @@ _See code: [src/commands/sync.ts](https://github.com/4746/figex/blob/v1.1.1/src/
 ## Example config file  `.figex.config.json`
 ```json
 {
+  "$schema": "./node_modules/@cli107/figex/figex.schema.json",
   "designSystem": {
     "projects": {
       "social_network": {
@@ -129,6 +130,28 @@ _See code: [src/commands/sync.ts](https://github.com/4746/figex/blob/v1.1.1/src/
   // or dist/svg/sprite-icon-{hash}.svg
 }
 ```
+
+
+---
+
+## Config schema
+
+Add `$schema` to the config to get autocomplete, descriptions and validation in the editor. New configs created with `figex make:config` already have it.
+```json
+{
+  "$schema": "./node_modules/@cli107/figex/figex.schema.json"
+}
+```
+
+
+---
+
+## Icons outside the sprite
+
+Add `/raw` to the icon name in Figma to save the icon to the project folder without adding it to the sprite and the generated types.
+For example, `logo/raw` is saved as `logo.svg`. To do this for a whole project, use `"skipSprite": true`.
+
+Icons hidden in Figma are not exported.
 
 
 ---

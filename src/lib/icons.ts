@@ -1,12 +1,17 @@
 import chalk from "chalk";
 // eslint-disable-next-line import/no-named-as-default
 import got from "got";
+import fs from "node:fs";
 import path from "node:path";
 
 import {FIGMA_API_BASE} from "./constants.js";
+import {clearDesignSystem} from "./document.js";
 import {downloadImage} from "./download-image.js";
+import {IFigmaDefaultConfProject} from "./entities/conf.js";
 import {IFigmaImageFileResponse} from "./entities/figma.js";
-import {IFigmaIcon} from "./entities/icons.js";
+import {IFigmaIcon, IFigmaIconType} from "./entities/icons.js";
+
+const MAX_PARALLEL_DOWNLOADS = 10;
 
 const chunkArray = <T>(array: T[], chunkSize: number):  T[][] => {
   const chunks = [];
@@ -55,16 +60,49 @@ export async function downloadListIcons({fileId, icons, personalToken}: {fileId:
   });
 }
 
-export async function downloadAllIcons({icons, personalToken, removeFromName}: {icons: IFigmaIcon[], personalToken: string, removeFromName: string}) {
-  const AllIcons = icons.map(
-    icon => downloadImage({
-      ...icon,
-        name: icon.name.replace(removeFromName, ''),
-        pathIcon: path.join(process.cwd(), icon.project.path),
-        personalToken,
-        url: icon.src
-      })
-  );
+// Maps items with at most `limit` promises running at the same time.
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = [];
+  let next = 0;
 
-  return Promise.all(AllIcons).then(rows => rows.filter(icon => !icon?.skipSprite))
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      // eslint-disable-next-line no-await-in-loop
+      results[index] = await fn(items[index]);
+    }
+  };
+
+  await Promise.all(Array.from({length: Math.min(limit, items.length)}, worker));
+
+  return results;
+}
+
+// Downloads all icons and only then replaces the project directories,
+// so a failed download leaves the existing icons untouched.
+export async function downloadAllIcons({icons, projects}: {icons: IFigmaIcon[], projects: IFigmaDefaultConfProject[]}) {
+  const contents = await mapLimit(icons, MAX_PARALLEL_DOWNLOADS, downloadImage);
+
+  await clearDesignSystem(projects.map((project) => path.join(process.cwd(), project.path)));
+
+  const typeIcons = await Promise.all(icons.map((icon, index) => saveIcon(icon, contents[index])));
+
+  return typeIcons.filter(icon => !icon.skipSprite);
+}
+
+async function saveIcon({name, project, skipSprite}: IFigmaIcon, content: string): Promise<IFigmaIconType> {
+  const filename = `${name}.svg`;
+  const imagePath = path.join(process.cwd(), project.path, filename);
+
+  await fs.promises.writeFile(imagePath, content, 'utf8');
+
+  return {
+    filename,
+    name,
+    path: imagePath,
+    projectPrefix: project.prefix,
+    size: (Buffer.byteLength(content) / 1024).toFixed(2) + ' KiB',
+    skipSprite,
+    typeName: [project.prefix, name].join('.')
+  };
 }
