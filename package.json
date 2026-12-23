@@ -14,7 +14,7 @@
   "repository": "4746/figex",
   "scripts": {
     "build": "shx rm -rf dist tsconfig.tsbuildinfo && tsc -b",
-    "lint": "eslint . --ext .ts",
+    "lint": "eslint .",
     "postpack": "shx rm -f oclif.manifest.json",
     "posttest": "npm run lint",
     "prepack": "npm run build && oclif manifest && oclif readme",
@@ -43,6 +43,7 @@
     "svgo": "^3.0.4"
   },
   "devDependencies": {
+    "@eslint/js": "^10",
     "@oclif/prettier-config": "^0.2.1",
     "@oclif/test": "^5",
     "@types/chai": "^4.3.11",
@@ -51,15 +52,14 @@
     "@types/node": "^24",
     "ajv": "^8.20.0",
     "chai": "^4",
-    "eslint": "^8",
-    "eslint-config-oclif": "^5",
-    "eslint-config-oclif-typescript": "^3",
-    "eslint-config-prettier": "^9.0.0",
-    "mocha": "^10",
+    "eslint": "^10",
+    "eslint-plugin-perfectionist": "^5",
+    "mocha": "^12",
     "oclif": "^6",
-    "shx": "^0.3.4",
+    "shx": "^0.4.0",
     "ts-node": "^10.9.1",
-    "typescript": "^5"
+    "typescript": "^5",
+    "typescript-eslint": "^8"
   },
   "engines": {
     "node": ">=24"

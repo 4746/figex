@@ -1,5 +1,4 @@
 import chalk from "chalk";
-// eslint-disable-next-line import/no-named-as-default
 import got from "got";
 import fs from "node:fs";
 

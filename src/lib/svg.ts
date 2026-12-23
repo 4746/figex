@@ -64,7 +64,6 @@ function createEnumTypescript(buildVersion: string, nameExportType: string, name
  * @param {string} phpUse - The PHP "use" statement to include.
  * @return {string} - The generated PHP enum code.
  */
-// eslint-disable-next-line max-params
 function createEnumPHP(
   buildVersion: string,
   nameExportType: string,
@@ -155,11 +154,11 @@ export async function createSvgTypes({buildVersion, nameExportType, names, pathF
 
   let data: string = '';
   switch (PlatformPath.ext) {
-    case '.ts':
-      data = createEnumTypescript(buildVersion, nameExportType, names);
-      break;
     case '.php':
       data = createEnumPHP(buildVersion, nameExportType, names, phpNamespace, phpUse);
+      break;
+    case '.ts':
+      data = createEnumTypescript(buildVersion, nameExportType, names);
       break;
   }
 
@@ -219,14 +218,7 @@ async function readSvgDesignSystemIcon(typeIcon: IFigmaIconType) {
     throw new Error(`svg matches (${typeIcon.path})`);
   }
 
-  let svgNormalize: string;
-  try {
-    svgNormalize = allMatches[3].replaceAll(/\s{2,}/g, ' ')
-      // svgNormalize = allMatches[3].replace(/fill=".{3,7}"/g, '')
-      .trim();
-  } catch (reason) {
-    throw reason;
-  }
+  const svgNormalize = allMatches[3].replaceAll(/\s{2,}/g, ' ').trim();
 
   return [typeIcon.typeName, `<symbol id='${typeIcon.typeName}' viewBox='${allMatches[2]}' fill='none' xmlns='http://www.w3.org/2000/svg'>${svgNormalize}</symbol>`];
 }
@@ -257,7 +249,6 @@ export async function createSvgSprite({pathFileSprite, typeIcons}: {pathFileSpri
 function simpleHash(str: string) {
   let hash = 0;
   for (let i = 0; i < str.length; i++) {
-    // eslint-disable-next-line no-bitwise
     hash = (hash << 5) - hash + str.codePointAt(i);
     hash = Math.trunc(hash); // Leads to a 32-bit int
   }
