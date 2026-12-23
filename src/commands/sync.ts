@@ -31,26 +31,37 @@ const progressBar = (done: number, total: number, width = 24) => {
  * node --esm --loader ts-node/esm ./bin/dev sync --help
  */
 export default class Sync extends Command {
-  static description = 'Sync svg icons'
+  static description = 'Download icons from Figma and generate the svg sprite and types'
 
   static examples = [
-    '<%= config.bin %> <%= command.id %> --help',
+    {
+      command: '<%= config.bin %> <%= command.id %>',
+      description: 'Export icons using .figex.config.json',
+    },
+    {
+      command: '<%= config.bin %> <%= command.id %> --page="icons v2" --showResultTable',
+      description: 'Use another Figma page and print the exported icons',
+    },
+    {
+      command: '<%= config.bin %> <%= command.id %> --pathFileSprite="public/sprite-{hash}.svg"',
+      description: 'Add a hash of the content to the sprite name',
+    },
   ]
 
   static flags = {
-    fileId: Flags.string({description: 'Figma fileId or create env.FIGMA_FILE_ID',  env: 'FIGMA_FILE_ID', requiredOrDefaulted: false}),
-    nameExportType: Flags.string({description: 'Name enum .ts or .php', requiredOrDefaulted: false}),
-    page: Flags.string({description: '...', env: 'FIGMA_PAGE', requiredOrDefaulted: false}),
-    pathFileSprite: Flags.string({description: 'Represents the path to a sprite svg file.', requiredOrDefaulted: false}),
-    pathFileType: Flags.string({description: 'Represents the file type of a given path.', requiredOrDefaulted: false}),
-    pathFileTypePHP: Flags.string({description: 'Name enum .php', requiredOrDefaulted: false}),
-    pathFileTypeTS: Flags.string({description: 'Name enum .ts', requiredOrDefaulted: false}),
-    phpNamespace: Flags.string({description: 'The PHP namespace represents the namespace of a PHP enum file.', requiredOrDefaulted: false}),
-    phpUse: Flags.string({description: 'Extend enum via use OtherEnums', requiredOrDefaulted: false}),
-    prefixExportType: Flags.string({description: 'Prefix enum', requiredOrDefaulted: false}),
-    showResultTable: Flags.boolean({default: false, required: false}),
-    silent: Flags.boolean({default: false, required: false}),
-    token: Flags.string({env: 'FIGMA_PERSONAL_TOKEN', requiredOrDefaulted: false})
+    fileId: Flags.string({description: 'Figma file id, from the file URL',  env: 'FIGMA_FILE_ID', requiredOrDefaulted: false}),
+    nameExportType: Flags.string({description: 'Name of the generated type or enum', requiredOrDefaulted: false}),
+    page: Flags.string({description: 'Figma page with the icons', env: 'FIGMA_PAGE', requiredOrDefaulted: false}),
+    pathFileSprite: Flags.string({description: 'Path to the svg sprite, may contain {hash}', requiredOrDefaulted: false}),
+    pathFileType: Flags.string({description: 'Path to the generated types, .ts or .php', requiredOrDefaulted: false}),
+    pathFileTypePHP: Flags.string({description: 'Path to the generated PHP enum', requiredOrDefaulted: false}),
+    pathFileTypeTS: Flags.string({description: 'Path to the generated TypeScript type', requiredOrDefaulted: false}),
+    phpNamespace: Flags.string({description: 'Namespace of the PHP enum', requiredOrDefaulted: false}),
+    phpUse: Flags.string({description: 'Full name of a trait to use in the PHP enum', requiredOrDefaulted: false}),
+    prefixExportType: Flags.string({description: 'Base name of the types: Icon gives TIcon and EIcon', requiredOrDefaulted: false}),
+    showResultTable: Flags.boolean({default: false, description: 'Print a table of the icons added to the sprite', required: false}),
+    silent: Flags.boolean({default: false, description: 'Do not show the progress', required: false}),
+    token: Flags.string({description: 'Figma personal access token', env: 'FIGMA_PERSONAL_TOKEN', requiredOrDefaulted: false})
   }
 
   private conf: IFigmaDefaultConf;
