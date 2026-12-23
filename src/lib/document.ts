@@ -21,9 +21,12 @@ export async function clearDesignSystem(projectPaths: string[]) {
   await Promise.all(projectPaths.map((dir) => fs.promises.mkdir(dir, {recursive: true})));
 }
 
+// "logo/raw" in Figma: save the icon to the project folder, but do not add it to the sprite.
+const RAW_SUFFIX = /\s*\/\s*raw\s*$/i;
+
 // Icon names become file names, so slashes from Figma ("arrow/left") are replaced with dashes.
 function normalizeName(name: string, removeFromName: string) {
-  return name.replace(removeFromName ?? '', '').replaceAll(/\s*[/\\]+\s*/g, '-');
+  return name.replace(removeFromName ?? '', '').replace(RAW_SUFFIX, '').replaceAll(/\s*[/\\]+\s*/g, '-');
 }
 
 function getDocumentProject({frame, node, project, removeFromName}: {frame: TFigmaFrameName, node: IFigmaDocumentChildren, project: IFigmaDefaultConfProject, removeFromName: string}) {
@@ -43,6 +46,7 @@ function getDocumentProject({frame, node, project, removeFromName}: {frame: TFig
     id: icon.id,
     name: normalizeName(icon.name, removeFromName),
     project,
+    skipSprite: project.skipSprite === true || RAW_SUFFIX.test(icon.name),
     src: null
   }));
 

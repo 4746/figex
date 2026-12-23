@@ -59,6 +59,27 @@ describe('sync', () => {
     expect(output).to.not.include('Duplicate')
   })
 
+  it('saves "/raw" icons to the project folder but not to the sprite and types', async () => {
+    const {code, files, output} = await sync({
+      conf: {pathFileTypeTS: 'out/icons.ts'},
+      icons: [{name: 'Icon=logo/raw'}, {name: 'flag / RAW'}, {name: 'a'}, {name: 'draw'}],
+    })
+    expect(code, output).to.equal(0)
+    expect(svgFiles(files)).to.deep.equal(['svg/a.svg', 'svg/draw.svg', 'svg/flag.svg', 'svg/logo.svg'])
+    expect(files['svg/logo.svg']).to.equal(SVG)
+    expect(files['out/sprite.svg'].match(/id='[^']+'/g)).to.deep.equal(["id='p.a'", "id='p.draw'"])
+    expect(files['out/icons.ts']).to.include("export type TIcon = 'p.a'\n  | 'p.draw';")
+    expect(output).to.not.include('Incorrect icon name')
+  })
+
+  it('keeps names unique between "/raw" and regular icons', async () => {
+    const {code, files, output} = await sync({icons: [{name: 'logo'}, {name: 'logo/raw'}]})
+    expect(code, output).to.equal(0)
+    expect(svgFiles(files)).to.deep.equal(['svg/logo-duplicate-name1.svg', 'svg/logo.svg'])
+    expect(files['out/sprite.svg'].match(/id='[^']+'/g)).to.deep.equal(["id='p.logo'"])
+    expect(output).to.include('Duplicate icon name: logo')
+  })
+
   it('works with only pathFileTypeTS set', async () => {
     const {code, files, output} = await sync({conf: {pathFileTypeTS: 'out/icons.ts'}, icons: [{name: 'a'}]})
     expect(code, output).to.equal(0)

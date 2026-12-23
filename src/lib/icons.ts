@@ -90,7 +90,7 @@ export async function downloadAllIcons({icons, projects}: {icons: IFigmaIcon[], 
   return typeIcons.filter(icon => !icon.skipSprite);
 }
 
-async function saveIcon({name, project}: IFigmaIcon, content: string): Promise<IFigmaIconType> {
+async function saveIcon({name, project, skipSprite}: IFigmaIcon, content: string): Promise<IFigmaIconType> {
   const filename = `${name}.svg`;
   const imagePath = path.join(process.cwd(), project.path, filename);
 
@@ -102,7 +102,7 @@ async function saveIcon({name, project}: IFigmaIcon, content: string): Promise<I
     path: imagePath,
     projectPrefix: project.prefix,
     size: (Buffer.byteLength(content) / 1024).toFixed(2) + ' KiB',
-    skipSprite: project.skipSprite === true,
+    skipSprite,
     typeName: [project.prefix, name].join('.')
   };
 }

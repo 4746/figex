@@ -133,6 +133,16 @@ _See code: [src/commands/sync.ts](https://github.com/4746/figex/blob/v1.1.1/src/
 
 ---
 
+## Icons outside the sprite
+
+Add `/raw` to the icon name in Figma to save the icon to the project folder without adding it to the sprite and the generated types.
+For example, `logo/raw` is saved as `logo.svg`. To do this for a whole project, use `"skipSprite": true`.
+
+Icons hidden in Figma are not exported.
+
+
+---
+
 ## Example compile enum file  `svg.enum.ts`
 ```typescript
 export const SVG_BUILD_VERSION = "{version}"
