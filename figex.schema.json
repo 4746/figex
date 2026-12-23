@@ -38,6 +38,12 @@
       "type": ["string", "null"],
       "description": "Text to remove from icon names, for example \"Icon=\"."
     },
+    "maxIconsPerRequest": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "default": 300,
+      "description": "How many icons Figma renders in one request. If Figma cannot render them in time, the request is split in half automatically. Set a lower value if this happens often."
+    },
     "pathFileSprite": {
       "type": ["string", "null"],
       "description": "Path to the generated svg sprite. \"{hash}\" is replaced with a hash of the content. The sprite is not created if the path is not set.",

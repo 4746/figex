@@ -50,6 +50,74 @@ describe('sync', () => {
     expect(output).to.include('unrendered')
   })
 
+  it('asks Figma for fewer icons when it cannot render all of them in time', async () => {
+    const icons = Array.from({length: 301}, (_, i) => ({name: `i${i}`}))
+    const {code, files, output, renderRequests} = await sync({
+      icons,
+      render: (ids) => ids.length > 100 && {err: 'Render timeout, try requesting fewer or smaller images', status: 400},
+    })
+    expect(code, output).to.equal(0)
+    expect(svgFiles(files)).to.have.length(301)
+    expect(renderRequests.sort((a, b) => b - a)).to.deep.equal([300, 150, 150, 75, 75, 75, 75, 1])
+  })
+
+  it('sends as many icons per request as set in the config', async () => {
+    const icons = Array.from({length: 5}, (_, i) => ({name: `i${i}`}))
+    const {code, files, output, renderRequests} = await sync({conf: {maxIconsPerRequest: 2}, icons})
+    expect(code, output).to.equal(0)
+    expect(svgFiles(files)).to.have.length(5)
+    expect(renderRequests.sort((a, b) => b - a)).to.deep.equal([2, 2, 1])
+  })
+
+  for (const maxIconsPerRequest of [0, -1, 1.5, '100']) {
+    it(`rejects maxIconsPerRequest: ${JSON.stringify(maxIconsPerRequest)}`, async () => {
+      const {code, output, renderRequests} = await sync({conf: {maxIconsPerRequest}, icons: [{name: 'a'}]})
+      expect(code).to.not.equal(0)
+      expect(output).to.include('maxIconsPerRequest must be a positive integer')
+      expect(renderRequests).to.deep.equal([])
+    })
+  }
+
+  it('also asks for fewer icons after a server error', async () => {
+    const icons = Array.from({length: 4}, (_, i) => ({name: `i${i}`}))
+    const {code, files, output} = await sync({icons, render: (ids) => ids.length > 2 && {status: 500}})
+    expect(code, output).to.equal(0)
+    expect(svgFiles(files)).to.have.length(4)
+  })
+
+  it('names the icon that breaks rendering and keeps old icons', async () => {
+    const icons = Array.from({length: 40}, (_, i) => ({name: `i${i}`}))
+    const {code, files, output, renderRequests} = await sync({
+      files: {'svg/old.svg': 'old'},
+      icons,
+      render: (ids) => ids.includes('1:7') && {err: 'Render timeout', status: 400},
+    })
+    expect(code).to.not.equal(0)
+    expect(svgFiles(files)).to.deep.equal(['svg/old.svg'])
+    expect(output).to.include('Figma could not render the icon [i7]: Render timeout')
+    expect(output, 'no url with all ids').to.not.include('ids=')
+    expect(renderRequests.length).to.be.below(15)
+  })
+
+  it('does not repeat a request that Figma has forbidden', async () => {
+    const {code, output, renderRequests} = await sync({
+      icons: [{name: 'a'}, {name: 'b'}],
+      render: () => ({err: 'Invalid token', status: 403}),
+    })
+    expect(code).to.not.equal(0)
+    expect(output).to.include('Invalid token').and.not.include('ids=')
+    expect(renderRequests).to.deep.equal([2])
+  })
+
+  it('exports an icon used in two projects of a large file', async () => {
+    const projects = {Frame: {path: 'svg/a', prefix: 'a'}, 'Frame/': {path: 'svg/b', prefix: 'b'}}
+    const icons = Array.from({length: 301}, (_, i) => ({name: `i${i}`}))
+    const {code, files, output, renderRequests} = await sync({conf: {designSystem: {projects}}, icons})
+    expect(code, output.slice(-500)).to.equal(0)
+    expect(svgFiles(files)).to.have.length(602)
+    expect(renderRequests.sort((a, b) => b - a), 'every icon is rendered once').to.deep.equal([300, 1])
+  })
+
   it('skips icons hidden in Figma', async () => {
     const {code, files, output} = await sync({
       icons: [{name: 'a', url: null, visible: false}, {name: 'a'}, {name: 'hidden', url: null, visible: false}],

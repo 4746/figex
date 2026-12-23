@@ -21,6 +21,10 @@ export interface IFigmaDefaultConf {
   $schema?: string;
   designSystem: IFigmaDefaultConfDesignSystem;
   fileId: string;
+  /**
+   * How many icons Figma renders in one request
+   */
+  maxIconsPerRequest?: number;
   nameExportType?: string;
   page: string;
   pathFileSprite?: string;

@@ -1,5 +1,5 @@
 import chalk from "chalk";
-import got from "got";
+import got, {RequestError} from "got";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -22,31 +22,70 @@ const chunkArray = <T>(array: T[], chunkSize: number):  T[][] => {
   return chunks;
 };
 
-export async function downloadListIcons({fileId, icons, personalToken}: {fileId: string, icons: IFigmaIcon[], personalToken: string}) {
-  const chunks = chunkArray(icons, 300);
+// Figma could not finish rendering in time (400 or 5xx) or the request was too long
+const TOO_MANY_ICONS_STATUSES = new Set([400, 413, 414, 500, 502, 503, 504]);
 
-  const allResponses = await Promise.all(chunks.map(async (chunk) => got.get(`images/${fileId}`, {
+type RenderOptions = {fileId: string, icons: IFigmaIcon[], personalToken: string};
+
+// The original error is not used as a cause: its url contains the ids of all icons
+function renderError(error: RequestError, icons: IFigmaIcon[]) {
+  let reason = error.message;
+  if (error.response) {
+    const {body, statusCode, statusMessage} = error.response;
+    reason = `${statusCode} (${statusMessage})`;
+    try {
+      const {err, message} = JSON.parse(String(body));
+      reason = `${err || message || statusMessage} (${statusCode})`;
+    } catch {
+      // The response is not a json, the status is enough
+    }
+  }
+
+  const subject = icons.length === 1 ? `the icon [${icons[0].name}]` : `${icons.length} icons`;
+
+  return new Error(`Figma could not render ${subject}: ${reason}`);
+}
+
+// Returns urls of the rendered icons by icon id.
+// If Figma cannot render all icons at once, asks for each half separately.
+async function getImageUrls({fileId, icons, personalToken}: RenderOptions): Promise<Record<string, string>> {
+  try {
+    const response = await got.get(`images/${fileId}`, {
       headers: {
         'Content-Type': 'application/json',
         'X-Figma-Token': personalToken
       },
       prefixUrl: FIGMA_API_BASE,
+      // Several icons are retried by halves, so the same slow request is not repeated
+      retry: icons.length > 1 ? {statusCodes: [408, 429]} : {},
       searchParams: {
         format: 'svg',
-        ids: chunk.map(icon => icon.id).join(',')
+        ids: icons.map(icon => icon.id).join(',')
       }
-    }).json<IFigmaImageFileResponse>()));
+    }).json<IFigmaImageFileResponse>();
 
-  // Combination of results
-  const images = allResponses.flatMap<Record<string, string>>(response => response?.images)
-    .reduce((acc, record) => {
-      Object.entries(record).forEach(([key, value]) => {
-        // Add a value to an existing key or create a new one
-        acc[key] = acc[key] ? `${acc[key]},${value}` : value;
-      });
+    return response.images ?? {};
+  } catch (error) {
+    if (icons.length === 1 || !TOO_MANY_ICONS_STATUSES.has(error.response?.statusCode)) {
+      throw renderError(error, icons);
+    }
+  }
 
-      return acc;
-    }, {} as Record<string, string>)
+  // One after another: if an icon is broken, the rest is not requested in vain
+  const middle = Math.ceil(icons.length / 2);
+  const first = await getImageUrls({fileId, icons: icons.slice(0, middle), personalToken});
+  const second = await getImageUrls({fileId, icons: icons.slice(middle), personalToken});
+
+  return {...first, ...second};
+}
+
+export async function downloadListIcons({maxIconsPerRequest, ...options}: RenderOptions & {maxIconsPerRequest: number}) {
+  const {icons} = options;
+  // The same icon may be used in several projects, but it is enough to render it once
+  const uniqueIcons = [...new Map(icons.map((icon) => [icon.id, icon])).values()];
+  const responses = await Promise.all(chunkArray(uniqueIcons, maxIconsPerRequest)
+    .map((chunk) => getImageUrls({...options, icons: chunk})));
+  const images: Record<string, string> = Object.assign({}, ...responses);
 
   return icons.map((icon) => {
     if (!icon.name || !(/^[\d_a-z-]+$/.test(icon.name))) {
