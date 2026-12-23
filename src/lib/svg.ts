@@ -119,6 +119,24 @@ function createEnumPHP(
   return data.join('');
 }
 
+/**
+ * Figma generates new ids ("clip0_0_53") when it renders an icon again, which changes files of unchanged icons.
+ * Replaces them with ids built from the icon name, unique within the sprite.
+ *
+ * @param {string} svg - The svg downloaded from Figma.
+ * @param {string} typeName - The full icon name with the project prefix.
+ * @return {string} - The same svg with stable ids.
+ */
+export function stabilizeIds(svg: string, typeName: string): string {
+  const prefix = typeName.replaceAll(/[^\p{L}\p{N}_.-]/gu, '-');
+  const ids = new Map<string, string>();
+  for (const [, id] of svg.matchAll(/\sid="([^"]+)"/g)) {
+    if (!ids.has(id)) ids.set(id, `${prefix}__${ids.size + 1}`);
+  }
+
+  return svg.replaceAll(/(\sid="|url\(#|href="#)([^")]+)/g, (match, start, id) => ids.has(id) ? start + ids.get(id) : match);
+}
+
 export async function createSvgTypes({buildVersion, nameExportType, names, pathFileType, phpNamespace, phpUse}: {buildVersion: string, nameExportType: string, names: string[], pathFileType: string, phpNamespace: string, phpUse: string}) {
   const PlatformPath = path.parse(pathFileType);
 

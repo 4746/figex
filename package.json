@@ -1,7 +1,7 @@
 {
   "name": "@cli107/figex",
   "description": "Figma export svg",
-  "version": "2.0.0-beta.0",
+  "version": "2.0.0-beta.1",
   "author": "Vadim",
   "keywords": [
     "figma-export",
