@@ -33,7 +33,7 @@
     "figex": "./bin/run.js"
   },
   "dependencies": {
-    "@inquirer/prompts": "^3.3.0",
+    "@inquirer/prompts": "^8.8.2",
     "@oclif/core": "^5",
     "@oclif/plugin-help": "^7",
     "chalk": "^5.3.0",
