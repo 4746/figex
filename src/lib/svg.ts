@@ -205,7 +205,6 @@ async function readSvgDesignSystemIcon(typeIcon: IFigmaIconType) {
             minifyStyles: false,
             removeUselessDefs: false,
             // removeDoctype: true,
-            removeViewBox: false,
           },
         },
       },
