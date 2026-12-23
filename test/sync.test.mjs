@@ -1,0 +1,106 @@
+import {expect} from 'chai'
+
+import {SVG, sync} from './helpers/figma.mjs'
+
+const svgFiles = (files) => Object.keys(files).filter((name) => name.startsWith('svg/')).sort()
+
+describe('sync', () => {
+  it('replaces old icons with the downloaded ones', async () => {
+    const old = Object.fromEntries(Array.from({length: 200}, (_, i) => [`svg/old${i}.svg`, 'old']))
+    const {code, files, output} = await sync({files: old, icons: [{name: 'Icon=a'}, {name: 'Icon=b'}]})
+    expect(code, output).to.equal(0)
+    expect(svgFiles(files)).to.deep.equal(['svg/a.svg', 'svg/b.svg'])
+    expect(files['out/sprite.svg']).to.include("id='p.a'").and.include("id='p.b'")
+  })
+
+  it('handles project folders nested in each other', async () => {
+    const projects = {Frame: {path: 'svg/inner', prefix: 'p'}, 'Frame/': {path: 'svg', prefix: 'q'}}
+    const {code, files, output} = await sync({conf: {designSystem: {projects}}, icons: [{name: 'a'}]})
+    expect(code, output).to.equal(0)
+    expect(svgFiles(files)).to.deep.equal(['svg/a.svg', 'svg/inner/a.svg'])
+  })
+
+  it('keeps old icons and names the broken one when a download fails', async () => {
+    const {code, files, output} = await sync({
+      files: {'svg/old.svg': 'old'},
+      icons: [{name: 'good'}, {name: 'broken', status: 403, svg: '<Error>AccessDenied</Error>'}],
+    })
+    expect(code).to.not.equal(0)
+    expect(svgFiles(files)).to.deep.equal(['svg/old.svg'])
+    expect(output).to.include('broken').and.include('403')
+  })
+
+  it('keeps old icons when the response is not an svg', async () => {
+    const {code, files, output} = await sync({
+      files: {'svg/old.svg': 'old'},
+      icons: [{name: 'broken', svg: '<html></html>'}],
+    })
+    expect(code).to.not.equal(0)
+    expect(svgFiles(files)).to.deep.equal(['svg/old.svg'])
+    expect(output).to.include('broken')
+  })
+
+  it('keeps old icons and names the one Figma could not render', async () => {
+    const {code, files, output} = await sync({
+      files: {'svg/old.svg': 'old'},
+      icons: [{name: 'good'}, {name: 'unrendered', url: null}],
+    })
+    expect(code).to.not.equal(0)
+    expect(svgFiles(files)).to.deep.equal(['svg/old.svg'])
+    expect(output).to.include('unrendered')
+  })
+
+  it('works with only pathFileTypeTS set', async () => {
+    const {code, files, output} = await sync({conf: {pathFileTypeTS: 'out/icons.ts'}, icons: [{name: 'a'}]})
+    expect(code, output).to.equal(0)
+    expect(files['out/icons.ts']).to.include("export type TIcon = 'p.a'")
+  })
+
+  it('prints the result table', async () => {
+    const {code, output} = await sync({args: ['--showResultTable'], icons: [{name: 'a'}, {name: 'long-name'}]})
+    expect(code, output).to.equal(0)
+    expect(output).to.match(/Id +Type name +Name +Size/)
+    expect(output).to.match(/1 +p\.a +a +0\.\d+ KiB/)
+    expect(output).to.match(/2 +p\.long-name +long-name +0\.\d+ KiB/)
+  })
+
+  it('does not send the Figma token to the image host', async () => {
+    const {imageRequests} = await sync({icons: [{name: 'a'}]})
+    expect(imageRequests).to.have.length(1)
+    expect(imageRequests[0]).to.not.have.property('x-figma-token')
+  })
+
+  it('limits parallel downloads', async () => {
+    const icons = Array.from({length: 60}, (_, i) => ({name: `i${i}`}))
+    const {code, files, maxActive, output} = await sync({delay: 30, icons})
+    expect(code, output).to.equal(0)
+    expect(svgFiles(files)).to.have.length(60)
+    expect(maxActive).to.be.within(2, 10)
+  })
+
+  it('flattens slashes in icon names and keeps the results unique', async () => {
+    const {code, files, output} = await sync({icons: [{name: 'arrow/left'}, {name: 'arrow-left'}]})
+    expect(code, output).to.equal(0)
+    expect(svgFiles(files)).to.deep.equal(['svg/arrow-left-duplicate-name1.svg', 'svg/arrow-left.svg'])
+  })
+
+  it('generates unique PHP enum cases', async () => {
+    const {code, files, output} = await sync({
+      conf: {pathFileTypePHP: 'out/icons.php'},
+      icons: [{name: 'a-b'}, {name: 'a_b'}],
+    })
+    expect(code, output).to.equal(0)
+    expect(files['out/icons.php']).to.include("case PAB = 'p.a-b';").and.include("case PAB_2 = 'p.a_b';")
+  })
+
+  for (const type of ['alpha', 'luminance']) {
+    it(`preserves ${type} masks and still recolors the icon`, async () => {
+      const svg = SVG.replace(/<path.*\/>/, `<mask id="m" style="mask-type:${type}" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16"><path d="M0 0h16v16H0z" fill="white"/></mask><g mask="url(#m)" style="opacity:1"><path d="M1 1h9v9H1z" fill="black"/></g>`)
+      const {code, files, output} = await sync({icons: [{name: 'a', svg}]})
+      expect(code, output).to.equal(0)
+      const [, mask, rest] = files['out/sprite.svg'].match(/(<mask.*<\/mask>)(.*)/)
+      expect(mask).to.include(`mask-type:${type}`).and.not.include('currentColor')
+      expect(rest).to.include('fill="currentColor"').and.not.include('style=')
+    })
+  }
+})

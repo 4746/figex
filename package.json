@@ -25,7 +25,9 @@
     "npm:cache:clean": "npm cache clean --force",
     "npm:pack": "npm run prepack && shx rm -rf package && shx mkdir package && npm pack --unsafe-perm --pack-destination=package",
     "test:update:sync": "node --loader ts-node/esm ./bin/dev sync",
-    "test:update:sync:silent": "node --loader ts-node/esm ./bin/dev sync --silent"
+    "test:update:sync:silent": "node --loader ts-node/esm ./bin/dev sync --silent",
+    "pretest": "npm run build",
+    "test": "mocha"
   },
   "bin": {
     "figex": "./bin/run.js"

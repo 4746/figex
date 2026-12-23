@@ -96,8 +96,7 @@ export default class Sync extends Command {
   private taskDownloadAllSvg = async (ctx: TakeSvgCtxTask)=> {
     ctx.typeIcons = await downloadAllIcons({
       icons: ctx.icons,
-      personalToken: this.token,
-      removeFromName: this.conf.removeFromName
+      projects: Object.values(this.conf.designSystem.projects),
     })
   }
 
@@ -109,6 +108,7 @@ export default class Sync extends Command {
       fileId: this.fileId,
       page: this.page,
       personalToken: this.token,
+      removeFromName: this.conf.removeFromName,
     })
   }
 
@@ -166,14 +166,13 @@ export default class Sync extends Command {
       silentRendererCondition: this.silent
     });
 
-    tasks.run()
-      .then((ctx) => {
-        if (ctx.typeIcons && !this.silent && this.showResultTable) {
-          this.printResultTable(ctx.typeIcons);
-        }
+    const ctx = await tasks.run();
 
-        this.log(chalk.green(`Done!`))
-      });
+    if (ctx.typeIcons && !this.silent && this.showResultTable) {
+      this.printResultTable(ctx.typeIcons);
+    }
+
+    this.log(chalk.green(`Done!`))
   }
 
   private printResultTable(items: IFigmaIconType[]) {
@@ -238,7 +237,7 @@ export default class Sync extends Command {
     }
 
     this.pathFileTypePHP = flags?.pathFileTypePHP ?? this.conf.pathFileTypePHP;
-    if (this.pathFileTypeTS) {
+    if (this.pathFileTypePHP) {
       this.pathFileTypePHP = path.join(process.cwd(), this.pathFileTypePHP);
     }
 
