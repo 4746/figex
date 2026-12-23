@@ -78,8 +78,14 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 
 // Downloads all icons and only then replaces the project directories,
 // so a failed download leaves the existing icons untouched.
-export async function downloadAllIcons({icons, projects}: {icons: IFigmaIcon[], projects: IFigmaDefaultConfProject[]}) {
-  const contents = await mapLimit(icons, MAX_PARALLEL_DOWNLOADS, downloadImage);
+export async function downloadAllIcons({icons, onProgress, projects}: {icons: IFigmaIcon[], onProgress?: (done: number) => void, projects: IFigmaDefaultConfProject[]}) {
+  let done = 0;
+  const contents = await mapLimit(icons, MAX_PARALLEL_DOWNLOADS, async (icon) => {
+    const svg = await downloadImage(icon);
+    onProgress?.(++done);
+
+    return svg;
+  });
 
   await clearDesignSystem(projects.map((project) => path.join(process.cwd(), project.path)));
 

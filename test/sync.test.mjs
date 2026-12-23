@@ -111,6 +111,36 @@ describe('sync', () => {
     expect(output).to.match(/2 +p\.long-name +long-name +0\.\d+ KiB/)
   })
 
+  it('reports what was done', async () => {
+    const {code, output} = await sync({conf: {pathFileTypeTS: 'out/icons.ts'}, icons: [{name: 'a'}, {name: 'b/raw'}]})
+    expect(code, output).to.equal(0)
+    expect(output).to.include('Found 2 icons in Figma')
+    expect(output).to.include('Downloaded 2 icons')
+    expect(output).to.include('Saved types to out/icons.ts')
+    expect(output).to.match(/Saved sprite to out\/sprite\.svg \(1 icon, \d+\.\d KiB\)/)
+    expect(output, 'progress is only for terminals').to.not.include('1/2')
+  })
+
+  it('explains skipped steps', async () => {
+    const {code, output} = await sync({conf: {pathFileSprite: null}, icons: [{name: 'a'}]})
+    expect(code, output).to.equal(0)
+    expect(output).to.include('Types are not saved').and.include('Sprite is not saved')
+  })
+
+  it('shows the download progress in a terminal', async () => {
+    const icons = Array.from({length: 40}, (_, i) => ({name: `i${i}`}))
+    const {code, output} = await sync({delay: 150, icons, tty: true})
+    expect(code, output).to.equal(0)
+    expect(output).to.match(/Downloading icons [█░]+ \d+\/40/)
+    expect(output).to.include('Downloaded 40 icons')
+  })
+
+  it('prints no progress with --silent', async () => {
+    const {code, output} = await sync({args: ['--silent'], icons: [{name: 'a'}], tty: true})
+    expect(code, output).to.equal(0)
+    expect(output).to.not.include('icon')
+  })
+
   it('does not send the Figma token to the image host', async () => {
     const {imageRequests} = await sync({icons: [{name: 'a'}]})
     expect(imageRequests).to.have.length(1)
