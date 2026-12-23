@@ -10,6 +10,7 @@ import {downloadImage} from "./download-image.js";
 import {IFigmaDefaultConfProject} from "./entities/conf.js";
 import {IFigmaImageFileResponse} from "./entities/figma.js";
 import {IFigmaIcon, IFigmaIconType} from "./entities/icons.js";
+import {stabilizeIds} from "./svg.js";
 
 const MAX_PARALLEL_DOWNLOADS = 10;
 
@@ -90,9 +91,11 @@ export async function downloadAllIcons({icons, projects}: {icons: IFigmaIcon[], 
   return typeIcons.filter(icon => !icon.skipSprite);
 }
 
-async function saveIcon({name, project, skipSprite}: IFigmaIcon, content: string): Promise<IFigmaIconType> {
+async function saveIcon({name, project, skipSprite}: IFigmaIcon, svg: string): Promise<IFigmaIconType> {
   const filename = `${name}.svg`;
   const imagePath = path.join(process.cwd(), project.path, filename);
+  const typeName = [project.prefix, name].join('.');
+  const content = stabilizeIds(svg, typeName);
 
   await fs.promises.writeFile(imagePath, content, 'utf8');
 
@@ -103,6 +106,6 @@ async function saveIcon({name, project, skipSprite}: IFigmaIcon, content: string
     projectPrefix: project.prefix,
     size: (Buffer.byteLength(content) / 1024).toFixed(2) + ' KiB',
     skipSprite,
-    typeName: [project.prefix, name].join('.')
+    typeName,
   };
 }

@@ -80,6 +80,23 @@ describe('sync', () => {
     expect(output).to.include('Duplicate icon name: logo')
   })
 
+  it('gives the same files when Figma changes generated ids', async () => {
+    const svg = (n) => SVG.replace(/<path.*\/>/, `<g clip-path="url(#clip0_0_${n})"><path d="M1 1h9v9H1z" fill="url(#paint0_linear_0_${n})"/><use xlink:href="#clip0_0_${n}5"/></g><defs><clipPath id="clip0_0_${n}"><path d="M0 0h16v16H0z"/></clipPath><linearGradient id="paint0_linear_0_${n}"><stop stop-color="red"/></linearGradient><path id="clip0_0_${n}5" d="M2 2h3v3H2z"/></defs>`)
+      .replace('<svg', '<svg xmlns:xlink="http://www.w3.org/1999/xlink"')
+    const run = (n) => sync({icons: [{name: 'a', svg: svg(n)}, {name: 'b', svg: svg(n)}, {name: 'c/raw', svg: svg(n)}]})
+    const [first, second] = await Promise.all([run(53), run(57)])
+    expect(first.code, first.output).to.equal(0)
+    expect(second.files).to.deep.equal(first.files)
+
+    const sprite = first.files['out/sprite.svg']
+    const ids = [...sprite.matchAll(/ id=["']([^"']+)["']/g)].map((match) => match[1])
+    // Gradients are replaced with currentColor in the sprite, so only two ids per icon are left
+    expect(ids).to.have.length(6)
+    expect(new Set(ids).size).to.equal(ids.length)
+    for (const [, ref] of sprite.matchAll(/(?:url\(|href=")#([^")]+)/g)) expect(ids).to.include(ref)
+    expect(first.files['svg/c.svg']).to.include('url(#p.c__1)').and.include('id="p.c__1"').and.include('href="#p.c__3"')
+  })
+
   it('works with only pathFileTypeTS set', async () => {
     const {code, files, output} = await sync({conf: {pathFileTypeTS: 'out/icons.ts'}, icons: [{name: 'a'}]})
     expect(code, output).to.equal(0)
