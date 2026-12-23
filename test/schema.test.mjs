@@ -22,8 +22,8 @@ describe('config schema', () => {
   })
 
   it('accepts the README example', () => {
-    const [, example] = read('README.md').match(/## Example config file[^\n]*\n```json\r?\n([\S\s]*?)```/)
-    expect(check(JSON.parse(example.replaceAll(/^\s*\/\/.*$/gm, '')))).to.equal(null)
+    const [, example] = read('README.md').match(/# Configuration[\S\s]*?```json\r?\n([\S\s]*?)```/)
+    expect(check(JSON.parse(example))).to.equal(null)
   })
 
   it('accepts a config whose token, file and page come from flags or env', () => {

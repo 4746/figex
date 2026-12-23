@@ -1,5 +1,4 @@
 import chalk from "chalk";
-// eslint-disable-next-line import/no-named-as-default
 import got from "got";
 import fs from "node:fs";
 import path from "node:path";
@@ -41,7 +40,6 @@ export async function downloadListIcons({fileId, icons, personalToken}: {fileId:
   // Combination of results
   const images = allResponses.flatMap<Record<string, string>>(response => response?.images)
     .reduce((acc, record) => {
-      // eslint-disable-next-line unicorn/no-array-for-each
       Object.entries(record).forEach(([key, value]) => {
         // Add a value to an existing key or create a new one
         acc[key] = acc[key] ? `${acc[key]},${value}` : value;
@@ -69,7 +67,6 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
   const worker = async () => {
     while (next < items.length) {
       const index = next++;
-      // eslint-disable-next-line no-await-in-loop
       results[index] = await fn(items[index]);
     }
   };
@@ -81,8 +78,14 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 
 // Downloads all icons and only then replaces the project directories,
 // so a failed download leaves the existing icons untouched.
-export async function downloadAllIcons({icons, projects}: {icons: IFigmaIcon[], projects: IFigmaDefaultConfProject[]}) {
-  const contents = await mapLimit(icons, MAX_PARALLEL_DOWNLOADS, downloadImage);
+export async function downloadAllIcons({icons, onProgress, projects}: {icons: IFigmaIcon[], onProgress?: (done: number) => void, projects: IFigmaDefaultConfProject[]}) {
+  let done = 0;
+  const contents = await mapLimit(icons, MAX_PARALLEL_DOWNLOADS, async (icon) => {
+    const svg = await downloadImage(icon);
+    onProgress?.(++done);
+
+    return svg;
+  });
 
   await clearDesignSystem(projects.map((project) => path.join(process.cwd(), project.path)));
 

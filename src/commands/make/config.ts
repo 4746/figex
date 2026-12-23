@@ -12,7 +12,7 @@ import {CONFIG_FILE_NAME, DEFAULT_CONF} from "../../lib/constants.js";
  * node --loader ts-node/esm ./bin/dev make:config --help
  */
 export default class MakeConfig extends Command {
-  static description = 'Create configuration file'
+  static description = 'Create .figex.config.json in the current folder'
 
   static examples = [
     '<%= config.bin %> <%= command.id %>',

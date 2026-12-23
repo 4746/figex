@@ -14,7 +14,7 @@ export const SVG = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" 
  * Runs `figex sync` in a temporary project against a fake Figma server.
  * `icons` is a list of {name, svg?, status?, url?, visible?}; `files` are created before the run.
  */
-export async function sync({args = [], conf = {}, files = {}, icons, delay = 0}) {
+export async function sync({args = [], conf = {}, files = {}, icons, delay = 0, tty = false}) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'figex-'))
   const imageRequests = []
   let active = 0
@@ -64,6 +64,10 @@ export async function sync({args = [], conf = {}, files = {}, icons, delay = 0})
     }
 
     const env = {...process.env, FIGEX_TEST_API: base}
+    if (tty) {
+      env.FIGEX_TEST_TTY = '1'
+      for (const key of ['CI', 'NO_COLOR', 'TERM']) delete env[key]
+    }
     for (const key of ['FIGMA_FILE_ID', 'FIGMA_PAGE', 'FIGMA_PERSONAL_TOKEN']) delete env[key]
     const child = spawn(process.execPath, ['--import', REDIRECT, RUN, 'sync', ...args], {cwd, env})
     let output = ''
