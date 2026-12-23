@@ -106,6 +106,7 @@ _See code: [src/commands/sync.ts](https://github.com/4746/figex/blob/v1.1.1/src/
 ## Example config file  `.figex.config.json`
 ```json
 {
+  "$schema": "./node_modules/@cli107/figex/figex.schema.json",
   "designSystem": {
     "projects": {
       "social_network": {
@@ -127,6 +128,18 @@ _See code: [src/commands/sync.ts](https://github.com/4746/figex/blob/v1.1.1/src/
   "pathFileType": "dist/svg/svg.enum.ts",
   "pathFileSprite": "dist/svg/sprite-icons.svg"
   // or dist/svg/sprite-icon-{hash}.svg
+}
+```
+
+
+---
+
+## Config schema
+
+Add `$schema` to the config to get autocomplete, descriptions and validation in the editor. New configs created with `figex make:config` already have it.
+```json
+{
+  "$schema": "./node_modules/@cli107/figex/figex.schema.json"
 }
 ```
 

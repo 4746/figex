@@ -49,6 +49,7 @@
     "@types/fs-extra": "^11.0.4",
     "@types/mocha": "^10",
     "@types/node": "^24",
+    "ajv": "^8.20.0",
     "chai": "^4",
     "eslint": "^8",
     "eslint-config-oclif": "^5",
@@ -66,6 +67,7 @@
   "files": [
     "bin",
     "dist",
+    "figex.schema.json",
     "oclif.manifest.json"
   ],
   "main": "dist/index.js",

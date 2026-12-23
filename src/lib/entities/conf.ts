@@ -15,6 +15,10 @@ export interface IFigmaDefaultConfDesignSystem {
 }
 
 export interface IFigmaDefaultConf {
+  /**
+   * Path to the JSON schema, used only by editors
+   */
+  $schema?: string;
   designSystem: IFigmaDefaultConfDesignSystem;
   fileId: string;
   nameExportType?: string;

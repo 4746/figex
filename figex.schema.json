@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Figex config",
+  "description": "Configuration of @cli107/figex (.figex.config.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["designSystem"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path or URL of this JSON schema."
+    },
+    "designSystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projects"],
+      "properties": {
+        "projects": {
+          "type": "object",
+          "description": "Figma frames to export. The key is the frame name on the page, nested frames are separated with a slash: \"icons/logo\".",
+          "additionalProperties": {"$ref": "#/definitions/project"}
+        }
+      }
+    },
+    "fileId": {
+      "type": ["string", "null"],
+      "description": "Figma file id. Can also be set with --fileId or FIGMA_FILE_ID."
+    },
+    "page": {
+      "type": ["string", "null"],
+      "description": "Name of the Figma page with the icons. Can also be set with --page or FIGMA_PAGE."
+    },
+    "personalToken": {
+      "type": ["string", "null"],
+      "description": "Figma personal access token. Do not commit it: prefer --token or FIGMA_PERSONAL_TOKEN."
+    },
+    "removeFromName": {
+      "type": ["string", "null"],
+      "description": "Text to remove from icon names, for example \"Icon=\"."
+    },
+    "pathFileSprite": {
+      "type": ["string", "null"],
+      "description": "Path to the generated svg sprite. \"{hash}\" is replaced with a hash of the content. The sprite is not created if the path is not set.",
+      "examples": ["dist/svg/sprite-icons.svg", "dist/svg/sprite-icons-{hash}.svg"]
+    },
+    "pathFileType": {
+      "type": ["string", "null"],
+      "pattern": "\\.(ts|php)$",
+      "description": "Path to the generated file with icon names: a type for .ts, an enum for .php."
+    },
+    "pathFileTypeTS": {
+      "type": ["string", "null"],
+      "pattern": "\\.ts$",
+      "description": "Path to the generated TypeScript file. Use it with pathFileTypePHP to generate both."
+    },
+    "pathFileTypePHP": {
+      "type": ["string", "null"],
+      "pattern": "\\.php$",
+      "description": "Path to the generated PHP file. Use it with pathFileTypeTS to generate both."
+    },
+    "nameExportType": {
+      "type": ["string", "null"],
+      "description": "Name of the generated type or enum. Ignored if prefixExportType is set."
+    },
+    "prefixExportType": {
+      "type": ["string", "null"],
+      "description": "Base name of the generated types: \"Icon\" gives TIcon in pathFileTypeTS and EIcon in pathFileTypePHP and pathFileType."
+    },
+    "phpNamespace": {
+      "type": ["string", "null"],
+      "description": "Namespace of the PHP enum."
+    },
+    "phpUse": {
+      "type": ["string", "null"],
+      "description": "Full name of a trait to use in the PHP enum."
+    }
+  },
+  "definitions": {
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "prefix"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Folder for the svg files. Its whole content is deleted on every export."
+        },
+        "prefix": {
+          "type": "string",
+          "description": "Prefix of icon names in the sprite and types: \"logo\" gives \"logo.google\"."
+        },
+        "skipSprite": {
+          "type": "boolean",
+          "default": false,
+          "description": "Only save the svg files, without adding them to the sprite and types. For a single icon, add \"/raw\" to its name in Figma."
+        }
+      }
+    }
+  }
+}
