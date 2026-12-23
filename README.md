@@ -281,7 +281,7 @@ EXAMPLES
   $ figex make:config
 ```
 
-_See code: [src/commands/make/config.ts](https://github.com/4746/figex/blob/v2.0.0-beta.2/src/commands/make/config.ts)_
+_See code: [src/commands/make/config.ts](https://github.com/4746/figex/blob/v2.0.0/src/commands/make/config.ts)_
 
 ## `figex sync`
 
@@ -325,7 +325,7 @@ EXAMPLES
     $ figex sync --pathFileSprite="public/sprite-{hash}.svg"
 ```
 
-_See code: [src/commands/sync.ts](https://github.com/4746/figex/blob/v2.0.0-beta.2/src/commands/sync.ts)_
+_See code: [src/commands/sync.ts](https://github.com/4746/figex/blob/v2.0.0/src/commands/sync.ts)_
 <!-- commandsstop -->
 
 # License
