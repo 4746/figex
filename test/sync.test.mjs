@@ -50,6 +50,15 @@ describe('sync', () => {
     expect(output).to.include('unrendered')
   })
 
+  it('skips icons hidden in Figma', async () => {
+    const {code, files, output} = await sync({
+      icons: [{name: 'a', url: null, visible: false}, {name: 'a'}, {name: 'hidden', url: null, visible: false}],
+    })
+    expect(code, output).to.equal(0)
+    expect(svgFiles(files)).to.deep.equal(['svg/a.svg'])
+    expect(output).to.not.include('Duplicate')
+  })
+
   it('works with only pathFileTypeTS set', async () => {
     const {code, files, output} = await sync({conf: {pathFileTypeTS: 'out/icons.ts'}, icons: [{name: 'a'}]})
     expect(code, output).to.equal(0)

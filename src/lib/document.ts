@@ -35,7 +35,8 @@ function getDocumentProject({frame, node, project, removeFromName}: {frame: TFig
     throw new Error(chalk.red(`Can't find (${frameName}) Frame on this page, check your settings`));
   }
 
-  const iconsArray = frameRoot.children.find(c => c.name === frameName).children;
+  // Figma omits `visible` for visible nodes and cannot render hidden ones
+  const iconsArray = frameRoot.children.find(c => c.name === frameName).children.filter((icon) => icon.visible !== false);
 
   const icons = iconsArray.map<IFigmaIcon>((icon) => ({
     frameName,

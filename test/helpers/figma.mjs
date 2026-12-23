@@ -12,7 +12,7 @@ export const SVG = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" 
 
 /**
  * Runs `figex sync` in a temporary project against a fake Figma server.
- * `icons` is a list of {name, svg?, status?, url?}; `files` are created before the run.
+ * `icons` is a list of {name, svg?, status?, url?, visible?}; `files` are created before the run.
  */
 export async function sync({args = [], conf = {}, files = {}, icons, delay = 0}) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'figex-'))
@@ -23,7 +23,7 @@ export async function sync({args = [], conf = {}, files = {}, icons, delay = 0})
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost')
     if (url.pathname.startsWith('/v1/files/')) {
-      const children = icons.map(({name}, i) => ({id: `1:${i}`, name}))
+      const children = icons.map(({name, visible}, i) => ({id: `1:${i}`, name, visible}))
       res.end(JSON.stringify({document: {children: [{children: [{children, name: 'Frame'}], name: 'icons'}]}}))
     } else if (url.pathname.startsWith('/v1/images/')) {
       const ids = url.searchParams.get('ids').split(',')
