@@ -124,6 +124,7 @@ Each key in `designSystem.projects` is the name of a Figma frame on the page. Us
 | `fileId` | `--fileId` | `FIGMA_FILE_ID` | Figma file id |
 | `page` | `--page` | `FIGMA_PAGE` | Figma page with the icons |
 | `removeFromName` | | | Text to remove from icon names, for example `Icon=` |
+| `maxIconsPerRequest` | | | How many icons Figma renders in one request, 300 by default. Set a lower value if Figma often fails to render icons in time |
 | `pathFileSprite` | `--pathFileSprite` | | Path to the sprite, may contain `{hash}` |
 | `pathFileType` | `--pathFileType` | | Path to the types: a type for `.ts`, an enum for `.php` |
 | `pathFileTypeTS` | `--pathFileTypeTS` | | Path to the TypeScript types, to generate both languages |
@@ -233,7 +234,7 @@ There are two ways to make browsers load a new sprite:
 | `Please pass FIGMA_PERSONAL_TOKEN...` | Set the token with `--token`, the environment variable or the config |
 | `Page cannot be found '...'` | Check `page`, it must match the page name in Figma exactly |
 | `Can't find (...) Frame on this page` | Check the keys in `designSystem.projects`, use a slash for nested frames |
-| `Figma could not render the icon [...]` | The icon is visible but Figma returned no image. Check that it is not empty |
+| `Figma could not render the icon [...]` | Check that the icon is not empty or too complex. Large exports are split into smaller requests automatically |
 | `Failed to download the icon [...]` | A network error, run the export again. Existing icons were not changed |
 | `Duplicate icon name: ...` | Rename one of the icons in Figma |
 | `Incorrect icon name: [...]` | Use lowercase latin letters, digits, `-` and `_` |

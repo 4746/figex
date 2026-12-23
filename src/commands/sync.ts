@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import {getBuildVersion} from "../lib/build-version.js";
-import {CONFIG_FILE_NAME} from "../lib/constants.js";
+import {CONFIG_FILE_NAME, DEFAULT_MAX_ICONS_PER_REQUEST} from "../lib/constants.js";
 import {getDocument} from "../lib/document.js";
 import {IFigmaDefaultConf} from "../lib/entities/conf.js";
 import {IFigmaIconType} from "../lib/entities/icons.js";
@@ -66,6 +66,7 @@ export default class Sync extends Command {
 
   private conf: IFigmaDefaultConf;
   private fileId: string;
+  private maxIconsPerRequest: number;
   private nameExportType: string;
   private page: string;
   private pathFileSprite: string;
@@ -154,6 +155,7 @@ export default class Sync extends Command {
     ctx.icons = await downloadListIcons({
       fileId: this.fileId,
       icons: ctx.icons,
+      maxIconsPerRequest: this.maxIconsPerRequest,
       personalToken: this.token
     })
 
@@ -264,6 +266,11 @@ export default class Sync extends Command {
     this.page = flags?.page ?? this.conf.page;
     if (!this.page) {
       throw new Error(chalk.red(`Please pass page to this script and re-run`));
+    }
+
+    this.maxIconsPerRequest = this.conf.maxIconsPerRequest ?? DEFAULT_MAX_ICONS_PER_REQUEST;
+    if (!Number.isInteger(this.maxIconsPerRequest) || this.maxIconsPerRequest < 1) {
+      throw new Error(chalk.red(`maxIconsPerRequest must be a positive integer, check ${CONFIG_FILE_NAME}`));
     }
 
     this.nameExportType = flags?.nameExportType ?? this.conf.nameExportType;

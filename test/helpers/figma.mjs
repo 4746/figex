@@ -13,10 +13,12 @@ export const SVG = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" 
 /**
  * Runs `figex sync` in a temporary project against a fake Figma server.
  * `icons` is a list of {name, svg?, status?, url?, visible?}; `files` are created before the run.
+ * `render` gets the ids of a render request and may return {status, err} to make it fail.
  */
-export async function sync({args = [], conf = {}, files = {}, icons, delay = 0, tty = false}) {
+export async function sync({args = [], conf = {}, files = {}, icons, delay = 0, render, tty = false}) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'figex-'))
   const imageRequests = []
+  const renderRequests = []
   let active = 0
   let maxActive = 0
 
@@ -27,11 +29,22 @@ export async function sync({args = [], conf = {}, files = {}, icons, delay = 0, 
       res.end(JSON.stringify({document: {children: [{children: [{children, name: 'Frame'}], name: 'icons'}]}}))
     } else if (url.pathname.startsWith('/v1/images/')) {
       const ids = url.searchParams.get('ids').split(',')
+      renderRequests.push(ids.length)
+      const failure = render?.(ids)
+      if (failure) {
+        res.statusCode = failure.status
+        res.end(JSON.stringify(failure))
+        return
+      }
+
       const images = Object.fromEntries(ids.map((id) => {
         const i = id.split(':')[1]
         return [id, icons[i].url === null ? null : `${base}/img/${i}`]
       }))
       res.end(JSON.stringify({images}))
+    } else if (!/^\/img\/\d+$/.test(url.pathname)) {
+      res.statusCode = 404
+      res.end()
     } else {
       const icon = icons[url.pathname.split('/').pop()]
       imageRequests.push(req.headers)
@@ -82,7 +95,7 @@ export async function sync({args = [], conf = {}, files = {}, icons, delay = 0, 
       result[path.relative(cwd, file).replaceAll('\\', '/')] = fs.readFileSync(file, 'utf8')
     }
 
-    return {code, files: result, imageRequests, maxActive, output}
+    return {code, files: result, imageRequests, maxActive, output, renderRequests}
   } finally {
     server.close()
     fs.rmSync(cwd, {force: true, recursive: true})

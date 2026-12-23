@@ -30,6 +30,10 @@ describe('config schema', () => {
     expect(check(conf())).to.equal(null)
   })
 
+  it('accepts the number of icons per request', () => {
+    expect(check(conf({maxIconsPerRequest: 100}))).to.equal(null)
+  })
+
   for (const [name, value] of Object.entries({
     'a config without projects': {designSystem: {}},
     'a misspelled option': conf({pathFileSprit: 'out/sprite.svg'}),
@@ -37,6 +41,7 @@ describe('config schema', () => {
     'a project with an empty path': conf({}, {path: ''}),
     'a project without a prefix': {designSystem: {projects: {Frame: {path: 'svg'}}}},
     'a types file with an unsupported extension': conf({pathFileType: 'out/icons.js'}),
+    'a request without icons': conf({maxIconsPerRequest: 0}),
     'a wrong value type': conf({}, {skipSprite: 'true'}),
   })) {
     it(`rejects ${name}`, () => {
